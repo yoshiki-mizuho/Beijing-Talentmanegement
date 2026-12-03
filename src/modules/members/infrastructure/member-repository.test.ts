@@ -38,6 +38,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/db/prisma", () => ({
+  getTenantId: async () => "11111111-1111-4111-8111-111111111111",
   prisma: {
     $transaction: mocks.transaction,
     member: { findUniqueOrThrow: mocks.memberFindUniqueOrThrowOutsideTransaction }
@@ -62,6 +63,8 @@ import {
 } from "@/modules/members/infrastructure/member-repository";
 
 const transactionClient = {
+  $executeRaw: vi.fn(),
+  hubTenant: { createMany: vi.fn() },
   member: {
     findUniqueOrThrow: mocks.memberFindUniqueOrThrow,
     update: mocks.memberUpdate,
@@ -110,12 +113,12 @@ describe("createSkillAssessments transaction boundary", () => {
     });
     mocks.getDirectLeaderIds.mockResolvedValue(["manager-platform-id"]);
     mocks.getUsers.mockResolvedValue(new Map([
-      ["manager-platform-id", { id: "manager-platform-id", role: "MEMBER" }]
+      ["manager-platform-id", { id: "manager-platform-id", role: "MEMBER", status: "ACTIVE" }]
     ]));
     mocks.getOrganization.mockResolvedValue({
       nodes: [],
       members: new Map([
-        ["manager-platform-id", { id: "manager-platform-id", role: "MEMBER" }]
+        ["manager-platform-id", { id: "manager-platform-id", role: "MEMBER", status: "ACTIVE" }]
       ])
     });
     mocks.ensureScopeMembers.mockResolvedValue([{ id: "manager-1" }]);
@@ -172,8 +175,8 @@ describe("createSkillAssessments transaction boundary", () => {
     mocks.getOrganization.mockResolvedValue({
       nodes: [],
       members: new Map([
-        ["admin-platform-1", { id: "admin-platform-1", role: "ADMIN" }],
-        ["admin-platform-2", { id: "admin-platform-2", role: "ADMIN" }]
+        ["admin-platform-1", { id: "admin-platform-1", role: "ADMIN", status: "ACTIVE" }],
+        ["admin-platform-2", { id: "admin-platform-2", role: "ADMIN", status: "ACTIVE" }]
       ])
     });
     mocks.ensureScopeMembers.mockResolvedValue([{ id: "admin-1" }, { id: "admin-2" }]);
