@@ -99,14 +99,14 @@ export function MemberDetailModal({
             className="inline-flex h-8 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <FileText className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">提案用シート</span>
+            <span className="sr-only sm:not-sr-only">提案用シート</span>
           </Link>
           <Link
             href={`/talent/people/${member.id}` as Route}
             className="inline-flex h-8 items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
           >
             <UserRound className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">スキルを見る</span>
+            <span className="sr-only sm:not-sr-only">スキルを見る</span>
           </Link>
         </div>
       )}
