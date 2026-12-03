@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getSkillProfile } from "@/modules/explore/application/explore-service";
 import { RecentLevelUps } from "@/modules/explore/presentation/recent-level-ups";
 import { SkillHistory } from "@/modules/explore/presentation/skill-history";
@@ -8,6 +9,8 @@ import { requireAuthenticatedMember } from "@/server/auth/authorization";
 import { getCareerForActor } from "@/modules/career/application/career-service";
 import { CareerPanel } from "@/modules/career/presentation/career-panel";
 import { ProfileTabs } from "@/modules/career/presentation/profile-tabs";
+import { getMemberScope, memberIsInScope } from "@/modules/members/application/member-scope";
+import { canAccessProposalSheet } from "@/modules/proposal-sheet/domain/proposal-sheet-access";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +23,13 @@ export default async function SkillProfilePage({
 }) {
   const session = await requireAuthenticatedMember();
   const { memberId } = await params;
+  const { role, memberId: viewerMemberId } = session.user;
   const profile = await getSkillProfile(
-    { role: session.user.role, memberId: session.user.memberId },
+    { role, memberId: viewerMemberId },
     memberId
   );
   const career = await getCareerForActor(
-    { role: session.user.role, memberId: session.user.memberId },
+    { role, memberId: viewerMemberId },
     memberId
   );
   const { tab } = await searchParams;
@@ -38,10 +42,24 @@ export default async function SkillProfilePage({
     );
   }
 
+  const targetIsInScope = role === "MANAGER" &&
+    memberIsInScope(await getMemberScope(role, viewerMemberId), memberId);
+  const showProposalLink = canAccessProposalSheet({ role, targetIsInScope });
+
   return (
     <div className="-mx-4 -mt-6 space-y-6 sm:-mx-6">
       <SkillProfileHeader profile={profile} isOwner={memberId === session.user.memberId} />
       <div className="mx-auto max-w-6xl space-y-5 px-4 sm:px-6">
+        {showProposalLink ? (
+          <div className="flex justify-end">
+            <Link
+              href={`/talent/proposal-sheets/${memberId}`}
+              className="inline-flex min-h-11 items-center rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            >
+              提案用シート
+            </Link>
+          </div>
+        ) : null}
         {career ? (
           <ProfileTabs memberId={memberId} activeTab={tab} />
         ) : null}
