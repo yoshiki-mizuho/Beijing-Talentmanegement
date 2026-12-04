@@ -2,13 +2,13 @@
 
 services:
   talenthub-web:
-    tag: "60c0cc0e"
+    tag: "b5a7e701"
     replicas: 1
 migrate:
-  tag: "60c0cc0e"
+  tag: "b5a7e701"
 cronJobs:
   talenthub-ai-jobs:
-    tag: "60c0cc0e"
+    tag: "b5a7e701"
 # アプリが使う秘密の値は、talenthub-dev namespace 向けに暗号化する。
 # DB の接続情報は基盤が用意するため、ここには書かない。
 #
