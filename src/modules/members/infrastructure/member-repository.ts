@@ -23,10 +23,12 @@ import type {
   SkillAssessmentReviewInput
 } from "@/modules/members/domain/skill-assessment-schema";
 import { recordRoleAchievements } from "@/modules/roles/application/role-achievement-service";
-import { prisma } from "@/server/db/prisma";
+import { getTenantId, prisma } from "@/server/db/prisma";
 import { UserFacingError } from "@/shared/lib/user-facing-error";
-import { getDirectLeaderIds, getOrganization, getUsers } from "@/server/platform/directory";
-import { ensureScopeMembers } from "@/modules/members/infrastructure/member-scope-repository";
+import {
+  lockApprovalNotifications,
+  resolveApprovalRecipients
+} from "@/modules/members/infrastructure/approval-notification-repository";
 
 export function buildMemberSearchWhere(
   input?: MemberSearchInput,
@@ -543,22 +545,14 @@ export async function createSkillAssessments(
   let reviewerMemberIds: string[] = [];
   if (applicant.platformUserId) {
     try {
-      const directLeaderIds = await getDirectLeaderIds(applicant.platformUserId);
-      const reviewerUsers = directLeaderIds.length > 0
-        ? await getUsers(directLeaderIds)
-        : new Map(
-            [...(await getOrganization(applicant.platformUserId)).members.values()]
-              .filter((user) => user.role === "ADMIN")
-              .map((user) => [user.id, user])
-          );
-      reviewerMemberIds = (await ensureScopeMembers(reviewerUsers))
-        .map((member) => member.id)
-        .filter((id) => id !== input.memberId);
+      reviewerMemberIds = await resolveApprovalRecipients(input.memberId, applicant.platformUserId);
     } catch {
       reviewerMemberIds = [];
     }
   }
+  const tenantId = await getTenantId();
   return prisma.$transaction(async (tx) => {
+    await lockApprovalNotifications(tx, input.memberId);
     const skillIds = input.assessments.map((assessment) => assessment.skillId);
     const [skills, pendingAssessments] = await Promise.all([
       tx.skill.findMany({
@@ -616,6 +610,8 @@ export async function createSkillAssessments(
       body: notificationBody
     }));
 
+    // A tenant may submit its first approval request before it ever uses an AI feature.
+    await tx.hubTenant.createMany({ data: [{ id: tenantId }], skipDuplicates: true });
     if (notifications.length > 0) {
       await tx.notification.createMany({ data: notifications });
     }
